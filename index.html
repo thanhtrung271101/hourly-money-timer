@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đồng hồ kiếm tiền</title>
+<meta name="claude:search" content="Đồng hồ đếm giờ làm việc tính tiền theo giờ với mức 11 đô mỗi giờ, kèm quy đổi sang đồng Việt Nam theo tỷ giá tự nhập. Bấm Bắt đầu để thời gian chạy và tiền tăng liên tục, có tạm dừng và đặt lại. Nền vũ trụ 3D dựng bằng Three.js với sao, hành tinh có vành đai và mỗi đô kiếm được thành một đồng xu vàng bay quanh quỹ đạo. Còn gọi là billable hours timer, earnings counter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04060f;--ink:#eef4ff;--mute:#9fb0d6;--gold:#ffd23f;--gold2:#e8a400;--ice:#8fe3ff;--hot:#ff5d73;--glass:#0b1330b8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(90% 70% at 75% 40%,#13254d,var(--bg) 70%);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:relative;height:100%;display:flex;align-items:center;padding:max(3vw,16px)}
+.panel{width:min(480px,100%);background:var(--glass);border:1px solid #ffffff1f;border-radius:28px;padding:clamp(20px,3vw,36px);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 30px 80px #0008}
+h1{font-size:clamp(18px,2vw,22px);font-weight:500;margin:0;color:var(--ice)}
+#money{font-weight:700;font-size:clamp(52px,8vw,96px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 0 28px #ffd23f55;margin:10px 0 6px}
+#money small{font-size:.38em;opacity:.75}
+#money.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.06);color:#fff3b0}}
+#vnd{font-size:clamp(22px,3.4vw,32px);font-weight:500;color:#fff3b0;font-variant-numeric:tabular-nums}
+#time{font-size:clamp(26px,4vw,40px);font-weight:500;font-variant-numeric:tabular-nums;margin-top:14px}
+.rate{color:var(--mute);margin:0 0 14px}
+.fx{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--mute);margin-bottom:18px;font-size:15px}
+.fx input{width:120px;min-height:44px;font:500 16px "Space Grotesk",sans-serif;padding:0 12px;border-radius:12px;border:1px solid #ffffff30;background:#00000055;color:var(--ink)}
+.bar{height:12px;border-radius:99px;background:#ffffff14;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;box-shadow:0 0 12px var(--gold)}
+.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.row b{color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+button{font:700 18px "Space Grotesk",sans-serif;min-height:56px;padding:0 28px;border-radius:16px;border:0;cursor:pointer;transition:transform .1s}
+button:active{transform:translateY(2px)}
+button:focus-visible,.fx input:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+#go{background:var(--gold);color:#2b1f00;box-shadow:0 0 30px #ffd23f66;min-width:170px}
+#go.on{background:var(--ice);color:#04122a;box-shadow:0 0 30px #8fe3ff55}
+#reset{background:transparent;color:var(--ink);border:1px solid #ffffff40}
+#ask{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:var(--mute)}
+#ask.show{display:flex}
+#ask button{min-height:44px;padding:0 18px;font-size:16px}
+#yes{background:var(--hot);color:#fff}
+#no{background:#ffffff1a;color:var(--ink)}
+footer{position:fixed;right:16px;bottom:12px;color:var(--mute);font-size:13px;text-align:right}
+@media(max-width:760px){main{align-items:flex-end}footer{display:none}.panel{padding:20px}}
+@media(prefers-reduced-motion:reduce){#money.pop{animation:none}button{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main>
+  <section class="panel">
+    <h1>Đồng hồ kiếm tiền</h1>
+    <div id="money">$0<small>.0000</small></div>
+    <div id="vnd">≈ 0 ₫</div>
+    <div id="time">00:00:00</div>
+    <p class="rate">$11 mỗi giờ · <span id="state">Đang nghỉ</span></p>
+    <label class="fx" for="fx">Tỷ giá 1 USD = <input id="fx" type="number" min="1" step="10" inputmode="numeric"> ₫</label>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="row"><span id="next">Còn $1.00 tới đồng tiếp theo</span><span>Xu quanh quỹ đạo: <b id="coins">0</b></span></div>
+    <div class="row"><span>Mỗi phút: <b>$0.18</b> <b id="vpm"></b></span></div>
+    <div class="btns">
+      <button id="go">Bắt đầu</button>
+      <button id="reset">Đặt lại</button>
+    </div>
+    <div id="ask">Xoá hết thời gian và tiền? <button id="yes">Xoá</button><button id="no">Huỷ</button></div>
+  </section>
+</main>
+<footer>Mỗi $1 là một đồng xu bay quanh hành tinh · thời gian lưu trong trình duyệt này</footer>
+<script>
+{
+const RATE = 11, KEY = 'money-timer-v1';
+const $ = id => document.getElementById(id);
+// state: acc = ms accumulated before the current run, start = epoch ms of current run or null
+let s = { acc: 0, start: null };
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v.acc === 'number') s = v; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+// shortcut: default rate is a Dec 2026 snapshot (page can't fetch live rates), user edits it in the field
+let fx = 26100;
+try { const f = Number(localStorage.getItem(KEY + '-fx')); if (f > 0) fx = f; } catch {}
+$('fx').value = fx;
+$('fx').addEventListener('input', e => { const f = Number(e.target.value); if (f > 0) { fx = f; try { localStorage.setItem(KEY + '-fx', f); } catch {} } });
+const vnd = new Intl.NumberFormat('vi-VN');
+const elapsed = () => s.acc + (s.start ? Date.now() - s.start : 0);
+const earned = ms => ms / 3600000 * RATE;
+
+const pad = n => String(n).padStart(2, '0');
+function fmtTime(ms) { const t = Math.floor(ms / 1000); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(t % 60); }
+function fmtMoney(v) { const [i, d] = v.toFixed(4).split('.'); return '$' + Number(i).toLocaleString('en-US') + '<small>.' + d + '</small>'; }
+
+let lastCoins = -1;
+function render() {
+  const ms = elapsed(), v = earned(ms), coins = Math.floor(v), frac = v - coins;
+  $('money').innerHTML = fmtMoney(v);
+  $('vnd').textContent = '≈ ' + vnd.format(Math.floor(v * fx)) + ' ₫';
+  $('vpm').textContent = '≈ ' + vnd.format(Math.round(RATE / 60 * fx)) + ' ₫';
+  $('time').textContent = fmtTime(ms);
+  $('prog').style.width = (frac * 100).toFixed(2) + '%';
+  $('next').textContent = 'Còn $' + (1 - frac).toFixed(2) + ' tới đồng tiếp theo';
+  $('coins').textContent = coins;
+  if (coins !== lastCoins) {
+    if (lastCoins >= 0 && coins > lastCoins) { const m = $('money'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
+    lastCoins = coins;
+  }
+  const on = !!s.start;
+  $('go').textContent = on ? 'Tạm dừng' : (ms ? 'Tiếp tục' : 'Bắt đầu');
+  $('go').classList.toggle('on', on);
+  $('state').textContent = on ? 'Đang chạy' : 'Đang nghỉ';
+  document.title = on ? '$' + v.toFixed(2) + ' · Đồng hồ kiếm tiền' : 'Đồng hồ kiếm tiền';
+  window.moneyState = { coins, running: on };
+}
+
+$('go').addEventListener('click', () => {
+  if (s.start) { s.acc += Date.now() - s.start; s.start = null; } else s.start = Date.now();
+  save(); render();
+});
+$('reset').addEventListener('click', () => $('ask').classList.add('show'));
+$('no').addEventListener('click', () => $('ask').classList.remove('show'));
+$('yes').addEventListener('click', () => { s = { acc: 0, start: null }; save(); $('ask').classList.remove('show'); render(); });
+
+// self-check: 1 hour must equal exactly $11
+console.assert(Math.abs(earned(3600000) - 11) < 1e-9, 'rate math broken');
+
+render();
+setInterval(render, 100); // keeps counting even if the 3D scene fails to load
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+if (window.THREE) {
+const T = THREE, cv = document.getElementById('sky');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(50, 1, 0.1, 2000);
+cam.position.set(0, 3, 22);
+
+scene.add(new T.AmbientLight(0x6b7fb8, 0.55));
+const sun = new T.DirectionalLight(0xfff1d6, 1.4); sun.position.set(-12, 8, 10); scene.add(sun);
+const rim = new T.PointLight(0x8fe3ff, 1.2, 60); rim.position.set(10, -4, -6); scene.add(rim);
+
+// starfield: two layers so the near one can streak past while running
+function stars(n, spread, size, color) {
+  const g = new T.BufferGeometry(), p = new Float32Array(n * 3);
+  for (let i = 0; i < n * 3; i++) p[i] = (Math.random() - 0.5) * spread;
+  g.setAttribute('position', new T.BufferAttribute(p, 3));
+  const m = new T.Points(g, new T.PointsMaterial({ color, size, sizeAttenuation: true, transparent: true, opacity: 0.9 }));
+  scene.add(m); return m;
+}
+const farStars = stars(2500, 900, 1.1, 0xcfe0ff), nearStars = stars(600, 200, 0.35, 0xffffff);
+
+// planet with a band texture drawn on a canvas
+const tc = document.createElement('canvas'); tc.width = 512; tc.height = 256;
+const c2 = tc.getContext('2d');
+const bands = ['#1d3a7a', '#2a5fb0', '#3f86c9', '#7fc6e8', '#2a5fb0', '#163063', '#4f9ad6', '#1d3a7a'];
+bands.forEach((b, i) => { c2.fillStyle = b; c2.fillRect(0, i * 32, 512, 34); });
+for (let i = 0; i < 40; i++) { c2.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; c2.fillRect(0, Math.random() * 256, 512, 2 + Math.random() * 6); }
+const planet = new T.Mesh(new T.SphereGeometry(4, 64, 64), new T.MeshStandardMaterial({ map: new T.CanvasTexture(tc), roughness: 0.8 }));
+const sys = new T.Group(); sys.add(planet); scene.add(sys);
+const glow = new T.Mesh(new T.SphereGeometry(4.35, 48, 48), new T.MeshBasicMaterial({ color: 0x8fe3ff, transparent: true, opacity: 0.12, side: T.BackSide }));
+sys.add(glow);
+const ring = new T.Mesh(new T.RingGeometry(5.4, 8.2, 96), new T.MeshBasicMaterial({ color: 0xbfd4ff, transparent: true, opacity: 0.18, side: T.DoubleSide }));
+ring.rotation.x = Math.PI / 2; sys.add(ring);
+sys.rotation.set(0.35, 0, -0.18);
+
+// coins: one per dollar, on three orbits
+const coinGeo = new T.CylinderGeometry(0.42, 0.42, 0.09, 32);
+const coinMat = new T.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.35, roughness: 0.3, emissive: 0x8a5a00, emissiveIntensity: 0.6 });
+const coins = [], MAX = 240; // shortcut: shows at most 240 coins, plenty for a long shift; raise if needed
+const orbit = k => ({ rad: 9.5 + (k % 3) * 2.2 + Math.random() * 0.6, ang: k * 2.399, spd: 0.12 + Math.random() * 0.08, y: (Math.random() - 0.5) * 1.6, born: performance.now() });
+function sync(n) {
+  n = Math.min(n, MAX);
+  while (coins.length < n) { const m = new T.Mesh(coinGeo, coinMat); m.userData = orbit(coins.length); m.rotation.x = Math.PI / 2; sys.add(m); coins.push(m); }
+  while (coins.length > n) sys.remove(coins.pop());
+}
+
+function size() {
+  const w = innerWidth, h = innerHeight;
+  r.setSize(w, h, false); cam.aspect = w / h;
+  // keep the planet in the free space beside or above the panel
+  const wide = w > 760;
+  sys.position.set(wide ? 7 : 0, wide ? 0 : 9.5, 0);
+  cam.position.z = wide ? 24 : 30;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', size); size();
+
+let speed = 0, last = performance.now(), first = true;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  const st = window.moneyState || { coins: 0, running: false };
+  const before = coins.length; sync(st.coins);
+  if (first) { coins.forEach(c => c.userData.born = -1e9); first = false; } // coins already earned appear in place
+  const k = calm ? 0.2 : 1;
+  speed += ((st.running ? 1 : 0.15) - speed) * dt * 2;
+  farStars.rotation.y += dt * 0.004 * k;
+  const np = nearStars.geometry.attributes.position;
+  for (let i = 2; i < np.array.length; i += 3) { np.array[i] += dt * speed * 40 * k; if (np.array[i] > 30) np.array[i] -= 200; }
+  np.needsUpdate = true;
+  planet.rotation.y += dt * 0.08 * k;
+  for (const c of coins) {
+    const u = c.userData; u.ang += dt * u.spd * (0.6 + speed) * k;
+    const t = Math.min((now - u.born) / 1200, 1), e = 1 - (1 - t) ** 3; // new coins fly in from the camera
+    const ox = Math.cos(u.ang) * u.rad, oz = Math.sin(u.ang) * u.rad;
+    c.position.set(ox * e + 4 * (1 - e), u.y * e + 6 * (1 - e), oz * e + 18 * (1 - e));
+    c.rotation.z += dt * 2.5 * k;
+    c.scale.setScalar(1 + (1 - e) * 1.5);
+  }
+  r.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
