@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Đồng hồ kiếm tiền</title>
-<meta name="claude:search" content="Đồng hồ đếm giờ làm việc tính tiền theo giờ với mức 11 đô mỗi giờ, kèm quy đổi sang đồng Việt Nam theo tỷ giá tự nhập. Bấm Bắt đầu để thời gian chạy và tiền tăng liên tục, có tạm dừng và đặt lại. Nền vũ trụ 3D dựng bằng Three.js với sao, hành tinh có vành đai và mỗi đô kiếm được thành một đồng xu vàng bay quanh quỹ đạo. Còn gọi là billable hours timer, earnings counter.">
+<meta name="claude:search" content="Đồng hồ đếm giờ làm việc tính tiền theo giờ với mức 11 đô mỗi giờ, kèm quy đổi sang đồng Việt Nam theo tỷ giá tự nhập. Giao diện tối giản gần như không chữ, chỉ có số tiền, giờ, tỷ giá và nút bắt đầu, đặt lại. Nền vũ trụ 3D dựng bằng Three.js với sao, hành tinh có vành đai và mỗi đô kiếm được thành một đồng xu vàng bay quanh quỹ đạo. Còn gọi là billable hours timer, earnings counter.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,6 @@ body{background:radial-gradient(90% 70% at 75% 40%,#13254d,var(--bg) 70%);color:
 #sky{position:fixed;inset:0;width:100%;height:100%;display:block}
 main{position:relative;height:100%;display:flex;align-items:center;padding:max(3vw,16px)}
 .panel{width:min(480px,100%);background:var(--glass);border:1px solid #ffffff1f;border-radius:28px;padding:clamp(20px,3vw,36px);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 30px 80px #0008}
-h1{font-size:clamp(18px,2vw,22px);font-weight:500;margin:0;color:var(--ice)}
 #money{font-weight:700;font-size:clamp(52px,8vw,96px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 0 28px #ffd23f55;margin:10px 0 6px}
 #money small{font-size:.38em;opacity:.75}
 #money.pop{animation:pop .5s}
@@ -27,8 +26,6 @@ h1{font-size:clamp(18px,2vw,22px);font-weight:500;margin:0;color:var(--ice)}
 .fx input{width:120px;min-height:44px;font:500 16px "Space Grotesk",sans-serif;padding:0 12px;border-radius:12px;border:1px solid #ffffff30;background:#00000055;color:var(--ink)}
 .bar{height:12px;border-radius:99px;background:#ffffff14;overflow:hidden;margin:6px 0 4px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;box-shadow:0 0 12px var(--gold)}
-.row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:15px}
-.row b{color:var(--ink)}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 button{font:700 18px "Space Grotesk",sans-serif;min-height:56px;padding:0 28px;border-radius:16px;border:0;cursor:pointer;transition:transform .1s}
 button:active{transform:translateY(2px)}
@@ -41,31 +38,26 @@ button:focus-visible,.fx input:focus-visible{outline:3px solid var(--ice);outlin
 #ask button{min-height:44px;padding:0 18px;font-size:16px}
 #yes{background:var(--hot);color:#fff}
 #no{background:#ffffff1a;color:var(--ink)}
-footer{position:fixed;right:16px;bottom:12px;color:var(--mute);font-size:13px;text-align:right}
-@media(max-width:760px){main{align-items:flex-end}footer{display:none}.panel{padding:20px}}
+@media(max-width:760px){main{align-items:flex-end}.panel{padding:20px}}
 @media(prefers-reduced-motion:reduce){#money.pop{animation:none}button{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <main>
-  <section class="panel">
-    <h1>Đồng hồ kiếm tiền</h1>
+  <section class="panel" aria-label="Đồng hồ kiếm tiền">
     <div id="money">$0<small>.0000</small></div>
     <div id="vnd">≈ 0 ₫</div>
     <div id="time">00:00:00</div>
-    <label class="fx" for="fx">Tỷ giá 1 USD = <input id="fx" type="number" min="1" step="10" inputmode="numeric"> ₫</label>
+    <label class="fx" for="fx" aria-label="Tỷ giá 1 USD sang VNĐ">$1 = <input id="fx" type="number" min="1" step="10" inputmode="numeric"> ₫</label>
     <div class="bar"><i id="prog"></i></div>
-    <div class="row"><span id="next">Còn $1.00 tới đồng tiếp theo</span><span>Xu quanh quỹ đạo: <b id="coins">0</b></span></div>
-    <div class="row"><span>Mỗi phút: <b>$0.18</b> <b id="vpm"></b></span></div>
     <div class="btns">
       <button id="go">Bắt đầu</button>
       <button id="reset">Đặt lại</button>
     </div>
-    <div id="ask">Xoá hết thời gian và tiền? <button id="yes">Xoá</button><button id="no">Huỷ</button></div>
+    <div id="ask"><button id="yes">Xoá</button><button id="no">Huỷ</button></div>
   </section>
 </main>
-<footer>Mỗi $1 là một đồng xu bay quanh hành tinh · thời gian lưu trong trình duyệt này</footer>
 <script>
 {
 const RATE = 11, KEY = 'money-timer-v1';
@@ -92,11 +84,8 @@ function render() {
   const ms = elapsed(), v = earned(ms), coins = Math.floor(v), frac = v - coins;
   $('money').innerHTML = fmtMoney(v);
   $('vnd').textContent = '≈ ' + vnd.format(Math.floor(v * fx)) + ' ₫';
-  $('vpm').textContent = '≈ ' + vnd.format(Math.round(RATE / 60 * fx)) + ' ₫';
   $('time').textContent = fmtTime(ms);
   $('prog').style.width = (frac * 100).toFixed(2) + '%';
-  $('next').textContent = 'Còn $' + (1 - frac).toFixed(2) + ' tới đồng tiếp theo';
-  $('coins').textContent = coins;
   if (coins !== lastCoins) {
     if (lastCoins >= 0 && coins > lastCoins) { const m = $('money'); m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
     lastCoins = coins;
