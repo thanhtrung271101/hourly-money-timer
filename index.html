@@ -66,11 +66,11 @@ const $ = id => document.getElementById(id);
 let s = { acc: 0, start: null };
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v.acc === 'number') s = v; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-// shortcut: default rate is a Dec 2026 snapshot (page can't fetch live rates), user edits it in the field
-let fx = 26100;
-try { const f = Number(localStorage.getItem(KEY + '-fx')); if (f > 0) fx = f; } catch {}
+// shortcut: PayPal withdrawal rate snapshot Dec 2026 (~26,050 mid-market minus PayPal's 3% conversion fee); page can't fetch live rates, user edits it in the field
+let fx = 25250;
+try { const f = Number(localStorage.getItem(KEY + '-fx-paypal')); if (f > 0) fx = f; } catch {}
 $('fx').value = fx;
-$('fx').addEventListener('input', e => { const f = Number(e.target.value); if (f > 0) { fx = f; try { localStorage.setItem(KEY + '-fx', f); } catch {} } });
+$('fx').addEventListener('input', e => { const f = Number(e.target.value); if (f > 0) { fx = f; try { localStorage.setItem(KEY + '-fx-paypal', f); } catch {} } });
 const vnd = new Intl.NumberFormat('vi-VN');
 const elapsed = () => s.acc + (s.start ? Date.now() - s.start : 0);
 const earned = ms => ms / 3600000 * RATE;
